@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Question Designer | طراح سوال هوشمند v3.3</title>
+
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "@google/generative-ai": "https://esm.run/@google/generative-ai"
+        }
+      }
+    </script>
+
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; background-color: #f3f4f6; overflow: hidden; }
+
+        /* KaTeX LTR Fixes */
+        .katex { direction: ltr !important; unicode-bidi: isolate !important; text-align: left; font-family: 'KaTeX_Main', 'Times New Roman', serif; }
+        .katex-display { direction: ltr !important; display: block; text-align: center; margin: 1em 0; overflow-x: auto; overflow-y: hidden; }
+        
+        /* Code Block Style */
+        .macos-console { background: #1e1e1e; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); margin: 1rem 0; overflow: hidden; direction: ltr; text-align: left; }
+        .macos-header { background: #2d2d2d; padding: 8px 12px; display: flex; align-items: center; gap: 6px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+        .red { background-color: #ff5f56; } .yellow { background-color: #ffbd2e; } .green { background-color: #27c93f; }
+        .console-body { padding: 1rem; color: #d4d4d4; font-family: 'Menlo', 'Monaco', 'Courier New', monospace; font-size: 0.9rem; overflow-x: auto; }
+        
+        /* Code tag inside pre */
+        pre code.hljs { padding: 0; background: transparent; }
+
+        /* Bubbles */
+        .chat-bubble { max-width: 85%; padding: 1rem; border-radius: 12px; line-height: 1.8; position: relative; }
+        .user-bubble { background-color: #3b82f6; color: white; margin-right: auto; border-bottom-right-radius: 2px; }
+        .ai-bubble { background-color: #ffffff; color: #1f2937; margin-left: auto; border-bottom-left-radius: 2px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); padding-bottom: 2.5rem; }
+        
+        /* Actions */
+        .msg-actions { position: absolute; bottom: 8px; left: 8px; display: flex; gap: 8px; opacity: 0.6; transition: opacity 0.2s; }
+        .ai-bubble:hover .msg-actions { opacity: 1; }
+        .action-btn { cursor: pointer; padding: 4px; border-radius: 4px; color: #6b7280; background: #f3f4f6; }
+        .action-btn:hover { background: #e5e7eb; color: #374151; }
+
+        /* Sidebar */
+        #sidebar { transition: width 0.3s ease-in-out, min-width 0.3s ease-in-out; }
+        .sidebar-content { transition: opacity 0.2s ease-in-out; }
+        #sidebar.collapsed { width: 64px; min-width: 64px; }
+        #sidebar.collapsed .sidebar-content, #sidebar.collapsed #sidebarFooter { opacity: 0; pointer-events: none; display: none;}
+        #sidebar.collapsed #sidebarHeaderTitle { display: none; }
+        #sidebarToggleButton { transition: transform 0.3s ease; }
+        #sidebar.collapsed #sidebarToggleButton { transform: rotate(180deg); }
+
+        /* Image Preview */
+        #imagePreviewContainer:not(.hidden) { display: flex; gap: 10px; padding: 10px; background: #f3f4f6; border-radius: 8px; margin-bottom: 10px; }
+        .preview-image { height: 80px; width: auto; border-radius: 6px; border: 2px solid #e5e7eb; }
+        .remove-image-btn { position: absolute; top: -8px; right: -8px; background: red; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+        /* Typing Indicator */
+        .typing-indicator span { display: inline-block; width: 8px; height: 8px; background-color: #9ca3af; border-radius: 50%; animation: typing 1.4s infinite ease-in-out both; margin: 0 2px; }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+    </style>
+</head>
+<body class="h-screen flex flex-row font-sans">
+
+    <aside id="sidebar" class="w-1/3 min-w-[350px] bg-gray-900 text-gray-100 flex flex-col border-l border-gray-700 shadow-xl z-20 relative overflow-hidden">
+        <div class="p-4 border-b border-gray-800 flex justify-between items-center" id="sidebarHeader">
+            <div id="sidebarHeaderTitle">
+                <h1 class="text-xl font-bold text-blue-400 truncate">AI Question Designer</h1>
+                 <p class="text-xs text-gray-400 truncate">طراح سوال و دستیار هوشمند</p>
+            </div>
+            <button id="sidebarToggleButton" class="text-gray-400 hover:text-white focus:outline-none p-1">
+                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 4.5l7.5 7.5-7.5 7.5m-6-15l7.5 7.5-7.5 7.5" /></svg>
+            </button>
+        </div>
+
+        <div class="sidebar-content flex-1 overflow-y-auto p-6 space-y-6">
+            <section class="space-y-4">
+                <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">تنظیمات اتصال</h2>
+                <div>
+                    <label class="block text-xs mb-1 text-gray-300">کلید API جمنای (Gemini)</label>
+                    <input type="password" id="geminiKey" placeholder="Gemini API Key..." class="w-full bg-gray-800 border border-gray-700 rounded p-2 text-sm focus:border-blue-500 focus:outline-none transition text-left dir-ltr">
+                </div>
+                <div class="grid grid-cols-1 gap-3">
+                    <div>
+                        <label class="block text-xs mb-1 text-gray-300">کلید API گیت‌هاب (اختیاری)</label>
+                        <input type="password" id="githubKey" placeholder="GitHub Token..." class="w-full bg-gray-800 border border-gray-700 rounded p-2 text-sm focus:border-blue-500 focus:outline-none transition text-left dir-ltr">
+                    </div>
+                </div>
+            </section>
+            <hr class="border-gray-800">
+            <section class="space-y-4">
+                <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">منبع گیت‌هاب</h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs mb-1 text-gray-300">نام کاربری</label>
+                        <input type="text" id="githubUser" placeholder="username" class="w-full bg-gray-800 border border-gray-700 rounded p-2 text-sm text-left dir-ltr">
+                    </div>
+                    <div>
+                        <label class="block text-xs mb-1 text-gray-300">نام مخزن</label>
+                        <input type="text" id="githubRepo" placeholder="repository" class="w-full bg-gray-800 border border-gray-700 rounded p-2 text-sm text-left dir-ltr">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs mb-1 text-gray-300">لینک فایل خاص (اختیاری)</label>
+                    <input type="text" id="githubFileLink" placeholder="path/to/file.md" class="w-full bg-gray-800 border border-gray-700 rounded p-2 text-sm text-left dir-ltr">
+                </div>
+            </section>
+            <hr class="border-gray-800">
+            <section class="space-y-4">
+                <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider">آپلود محتوا</h2>
+                <div class="border-2 border-dashed border-gray-700 rounded-lg p-4 text-center hover:bg-gray-800 transition cursor-pointer relative">
+                    <input type="file" id="fileInput" multiple accept=".txt,.pdf,.md,.js,.py,.json" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    <div class="text-gray-400">
+                        <svg class="w-8 h-8 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                        <span class="text-xs">انتخاب فایل‌ها (PDF, TXT, Code)</span>
+                    </div>
+                </div>
+                <div id="fileList" class="text-xs text-gray-400 space-y-1"></div>
+            </section>
+        </div>
+        <div id="sidebarFooter" class="p-6 bg-gray-800 border-t border-gray-700">
+            <button id="btnLearn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded shadow-lg transition flex justify-center items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                <span>شروع یادگیری</span>
+            </button>
+            <div id="statusMsg" class="mt-3 text-center text-xs font-semibold h-4 text-green-400"></div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-screen bg-gray-50 relative">
+        <div id="chatContainer" class="flex-1 overflow-y-auto p-8 space-y-6 pb-40">
+            <div class="chat-bubble ai-bubble border border-gray-200">
+                <p>سلام. لطفاً کلیدهای API و محتوای آموزشی را وارد کنید و دکمه «شروع یادگیری» را بزنید.</p>
+            </div>
+        </div>
+
+        <div class="absolute bottom-0 left-0 right-0 bg-white p-4 border-t border-gray-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] z-30">
+            <div class="max-w-4xl mx-auto relative flex flex-col bg-gray-100 rounded-xl shadow-inner border border-gray-200">
+                <div id="imagePreviewContainer" class="hidden"></div>
+                <div class="flex items-end p-2">
+                     <button id="btnUploadImage" class="text-gray-500 hover:text-blue-600 p-2 transition" title="آپلود تصویر (یا Paste کنید)">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
+                    </button>
+                    <input type="file" id="imageInputHidden" accept="image/png, image/jpeg, image/webp, image/heic" class="hidden">
+                    <textarea id="promptInput" rows="1" class="flex-1 bg-transparent text-gray-800 focus:outline-none resize-none max-h-48 py-3 px-2 mx-2" placeholder="پیام خود را اینجا بنویسید..." disabled></textarea>
+                    <button id="btnSend" class="bg-blue-600 hover:bg-blue-700 text-white rounded-xl p-3 disabled:opacity-50 transition mb-1" disabled>
+                        <svg class="w-5 h-5 transform rotate-90" fill="currentColor" viewBox="0 0 20 20"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { GoogleGenerativeAI } from "@google/generative-ai";
+
+        let genAI = null, model = null, chatSession = null;
+        let uploadedFiles = [], currentImageFile = null;
+        let lastUserPrompt = "", lastUserImage = null;
+
+        // UI Refs
+        const sidebar = document.getElementById('sidebar');
+        const sidebarBtn = document.getElementById('sidebarToggleButton');
+        const btnLearn = document.getElementById('btnLearn');
+        const btnSend = document.getElementById('btnSend');
+        const btnUploadImage = document.getElementById('btnUploadImage');
+        const promptInput = document.getElementById('promptInput');
+        const chatContainer = document.getElementById('chatContainer');
+        const statusMsg = document.getElementById('statusMsg');
+        const fileInput = document.getElementById('fileInput');
+        const fileListDisplay = document.getElementById('fileList');
+        const imageInputHidden = document.getElementById('imageInputHidden');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+
+        sidebarBtn.addEventListener('click', () => sidebar.classList.toggle('collapsed'));
+
+        // Markdown & Math Setup
+        // FIX: Ensure text is always a string to prevent "replace" errors
+        function safeMarkdownParse(text) {
+            const safeText = (text || "").toString();
+            const formatted = safeText.replace(/\n/g, '  \n');
+            return marked.parse(formatted);
+        }
+
+        const renderer = new marked.Renderer();
+        
+        // --- KEY FIX FOR MARKED v5+ and [object Object] ---
+        renderer.code = function(token) {
+            // New Marked versions pass a 'token' object as the first argument.
+            // Old versions passed the 'code' string.
+            // We must detect which one we received.
+            
+            let code = "";
+            let lang = "plaintext";
+
+            if (typeof token === 'object' && token !== null && token.text) {
+                // Marked v5+ Token Object
+                code = token.text;
+                lang = token.lang || "plaintext";
+            } else if (typeof token === 'string') {
+                // Marked < v5 (or legacy override)
+                code = token;
+                // If the second argument is available, it's the language
+                if (arguments.length > 1) {
+                    lang = arguments[1] || "plaintext";
+                }
+            }
+
+            if (lang === 'math' || lang === 'latex') {
+                 return `<div class="katex-display">$$${code}$$</div>`;
+            }
+            
+            // Highlight Logic
+            let highlighted;
+            try {
+                const safeCode = String(code);
+                highlighted = hljs.getLanguage(lang) 
+                    ? hljs.highlight(safeCode, { language: lang }).value 
+                    : hljs.highlightAuto(safeCode).value;
+            } catch (err) {
+                console.warn("Highlight error:", err);
+                // Fallback to plain text escaping
+                highlighted = String(code).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            }
+
+            return `<div class="macos-console"><div class="macos-header"><div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div><span style="font-size:10px; color:#888; margin-left:auto;">${lang}</span></div><div class="console-body"><pre><code class="hljs language-${lang}">${highlighted}</code></pre></div></div>`;
+        };
+        marked.use({ renderer });
+
+        // File Operations
+        fileInput.addEventListener('change', (e) => {
+            uploadedFiles = Array.from(e.target.files).slice(0, 10);
+            fileListDisplay.innerHTML = uploadedFiles.map(f => `<div>📄 ${f.name}</div>`).join('');
+        });
+
+        async function readFiles() {
+            let acc = "";
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            for (const file of uploadedFiles) {
+                try {
+                    if (file.type === "application/pdf") {
+                        const buffer = await file.arrayBuffer();
+                        const pdf = await pdfjsLib.getDocument(buffer).promise;
+                        for (let i = 1; i <= pdf.numPages; i++) {
+                            const page = await pdf.getPage(i);
+                            const textContent = await page.getTextContent();
+                            acc += textContent.items.map(item => item.str).join(' ') + "\n";
+                        }
+                    } else {
+                        acc += await file.text();
+                    }
+                    acc += `\n--- End File: ${file.name} ---\n`;
+                } catch (e) { console.error(e); }
+            }
+            return acc;
+        }
+
+        async function fetchGithub(token, user, repo, path) {
+            if (!user || !repo) return "";
+            const headers = token ? { 'Authorization': `token ${token}`, 'Accept': 'application/vnd.github.v3.raw' } : { 'Accept': 'application/vnd.github.v3.raw' };
+            try {
+                if (path) {
+                    const res = await fetch(`https://api.github.com/repos/${user}/${repo}/contents/${path}`, { headers });
+                    if (res.ok) return `\n--- GitHub: ${path} ---\n${await res.text()}\n`;
+                } else {
+                    const res = await fetch(`https://api.github.com/repos/${user}/${repo}/readme`, { headers });
+                    if (res.ok) return `\n--- GitHub README ---\n${await res.text()}\n`;
+                }
+            } catch (e) {}
+            return "";
+        }
+
+        // Initialize Learning
+        btnLearn.addEventListener('click', async () => {
+            const key = document.getElementById('geminiKey').value;
+            if (!key) return alert("API Key Required");
+            
+            btnLearn.disabled = true;
+            statusMsg.textContent = "Processing...";
+            
+            try {
+                const content = (await readFiles()) + "\n" + (await fetchGithub(document.getElementById('githubKey').value, document.getElementById('githubUser').value, document.getElementById('githubRepo').value, document.getElementById('githubFileLink').value));
+                
+                genAI = new GoogleGenerativeAI(key);
+                model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+                
+                const prompt = `You are the specific author of the provided content. 
+                CONTENT: ${content.substring(0, 100000)}
+                RULES:
+                1. Respond in Persian (Farsi), RTL layout.
+                2. STRICT MATH FORMATTING: Always encase inline math in $ ... $ and block math in $$ ... $$.
+                3. Code in markdown blocks.`;
+
+                chatSession = model.startChat({ history: [{ role: "user", parts: [{ text: prompt }] }, { role: "model", parts: [{ text: "Understood." }] }]});
+                
+                statusMsg.textContent = "Ready.";
+                btnLearn.innerHTML = "<span>Active</span>";
+                promptInput.disabled = false;
+                btnSend.disabled = false;
+                addMessage("Role assumed. I am ready to answer.", 'system');
+            } catch (e) { alert(e.message); btnLearn.disabled = false; }
+        });
+
+        // Image Handling
+        btnUploadImage.onclick = () => imageInputHidden.click();
+        imageInputHidden.onchange = (e) => { if (e.target.files[0]) handleImage(e.target.files[0]); };
+        promptInput.onpaste = (e) => {
+            const item = Array.from(e.clipboardData.items).find(x => x.type.startsWith('image'));
+            if (item) { e.preventDefault(); handleImage(item.getAsFile()); }
+        };
+
+        function handleImage(file) {
+            currentImageFile = file;
+            const r = new FileReader();
+            r.onload = e => {
+                imagePreviewContainer.innerHTML = `<div class="relative inline-block"><img src="${e.target.result}" class="preview-image"><div class="remove-image-btn" onclick="this.parentElement.remove(); window.clearImg()">X</div></div>`;
+                imagePreviewContainer.classList.remove('hidden');
+            };
+            r.readAsDataURL(file);
+        }
+        window.clearImg = () => { currentImageFile = null; imagePreviewContainer.classList.add('hidden'); imageInputHidden.value = ''; };
+
+        // Chat Logic
+        function copyToClipboard(text) { navigator.clipboard.writeText(text).then(() => alert('Copied!')); }
+        window.retryLast = () => { if(lastUserPrompt) processChat(lastUserPrompt, lastUserImage); };
+
+        function addMessage(text, type) {
+            const div = document.createElement('div');
+            if (type === 'user') {
+                div.className = 'chat-bubble user-bubble';
+                div.textContent = text || "[Image]";
+            } else if (type === 'ai') {
+                div.className = 'chat-bubble ai-bubble';
+                div.innerHTML = safeMarkdownParse(text);
+                
+                const actions = document.createElement('div');
+                actions.className = 'msg-actions';
+                
+                const btnCopy = document.createElement('button');
+                btnCopy.className = 'action-btn';
+                btnCopy.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>';
+                btnCopy.onclick = () => copyToClipboard(text);
+                
+                const btnRegen = document.createElement('button');
+                btnRegen.className = 'action-btn';
+                btnRegen.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>';
+                btnRegen.onclick = window.retryLast;
+
+                actions.appendChild(btnCopy);
+                actions.appendChild(btnRegen);
+                div.appendChild(actions);
+
+                renderMathInElement(div, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false, output: 'html' });
+            } else {
+                div.className = 'w-full text-center text-xs font-bold text-red-500 my-2'; // Red for system errors
+                div.textContent = text;
+            }
+            chatContainer.appendChild(div);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        async function processChat(text, imgFile) {
+            if (!text && !imgFile) return;
+
+            // Optimistic UI updates
+            lastUserPrompt = text;
+            lastUserImage = imgFile;
+            addMessage(text, 'user');
+            promptInput.value = '';
+            promptInput.style.height = 'auto';
+            window.clearImg();
+            
+            // Disable inputs to prevent race conditions
+            btnSend.disabled = true;
+            promptInput.disabled = true;
+
+            const loader = document.createElement('div');
+            loader.className = 'chat-bubble ai-bubble';
+            loader.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+            chatContainer.appendChild(loader);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            try {
+                if (!chatSession) throw new Error("لطفاً ابتدا دکمه «شروع یادگیری» را بزنید.");
+
+                let result;
+                if (imgFile) {
+                    const reader = new FileReader();
+                    const data = await new Promise(r => { reader.onload = () => r(reader.result.split(',')[1]); reader.readAsDataURL(imgFile); });
+                    const part = { inlineData: { data, mimeType: imgFile.type } };
+                    result = await chatSession.sendMessage(text ? [{text}, part] : [part]);
+                } else {
+                    result = await chatSession.sendMessage(text);
+                }
+                
+                // Safe removal
+                if (loader.parentNode) loader.parentNode.removeChild(loader);
+                addMessage(await result.response.text(), 'ai');
+
+            } catch (e) {
+                // Safe removal in error case
+                if (loader.parentNode) loader.parentNode.removeChild(loader);
+                console.error(e);
+                addMessage("خطا: " + (e.message || "خطایی رخ داد"), 'system');
+            } finally {
+                // Re-enable inputs
+                btnSend.disabled = false;
+                promptInput.disabled = false;
+                promptInput.focus();
+            }
+        }
+
+        btnSend.onclick = () => processChat(promptInput.value.trim(), currentImageFile);
+        promptInput.onkeydown = e => { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); btnSend.click(); }};
+        promptInput.oninput = function() { this.style.height = 'auto'; this.style.height = this.scrollHeight + 'px'; btnSend.disabled = !this.value.trim() && !currentImageFile; };
+    </script>
+</body>
+</html>
