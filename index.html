@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Question Designer | طراح سوال هوشمند v3.4</title>
+    <title>AI Question Designer | طراح سوال هوشمند v3.5</title>
 
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
 
@@ -72,10 +72,16 @@
         /* Right Sidebar (Pinned Items) */
         #rightSidebar { transition: width 0.3s ease-in-out, min-width 0.3s ease-in-out; border-right: 1px solid #374151; }
         #rightSidebar.collapsed { width: 0; min-width: 0; padding: 0; overflow: hidden; border: none;}
-        .pinned-item { background: #2d3748; border-radius: 8px; padding: 10px; margin-bottom: 10px; position: relative; border: 1px solid #4a5568; }
-        .pinned-item .delete-pin { position: absolute; top: 5px; left: 5px; color: #fc8181; cursor: pointer; background: rgba(0,0,0,0.2); border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+        
+        /* Pinned Item Card (Minimized) */
+        .pinned-item { background: #2d3748; border-radius: 8px; padding: 12px; margin-bottom: 10px; position: relative; border: 1px solid #4a5568; cursor: pointer; transition: background 0.2s; }
+        .pinned-item:hover { background: #4a5568; }
+        .pinned-item .delete-pin { position: absolute; top: 5px; left: 5px; color: #fc8181; cursor: pointer; background: rgba(0,0,0,0.3); border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 12px; z-index: 10; }
         .pinned-item .delete-pin:hover { background: #e53e3e; color: white; }
-        .pinned-content { overflow-x: auto; max-height: 200px; font-size: 0.85rem; color: #e2e8f0; }
+        .pinned-icon { font-size: 1.2rem; margin-bottom: 4px; }
+        .pinned-label { font-size: 0.75rem; color: #a0aec0; font-weight: bold; text-transform: uppercase; margin-bottom: 2px; }
+        .pinned-preview { font-size: 0.85rem; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; }
+        .pinned-preview.rtl { direction: rtl; }
 
         /* Image Preview */
         #imagePreviewContainer:not(.hidden) { display: flex; gap: 10px; padding: 10px; background: #f3f4f6; border-radius: 8px; margin-bottom: 10px; }
@@ -91,6 +97,16 @@
         /* Floating Pin Button */
         #floatingPinBtn { position: absolute; z-index: 50; background: #3b82f6; color: white; padding: 5px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.2); display: none; transform: translate(-50%, -100%); transition: opacity 0.2s; pointer-events: auto; }
         #floatingPinBtn::after { content: ''; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); border-width: 5px; border-style: solid; border-color: #3b82f6 transparent transparent transparent; }
+
+        /* Highlight Flash Animation */
+        @keyframes flashHighlight {
+            0% { background-color: rgba(59, 130, 246, 0.5); transform: scale(1.02); }
+            100% { background-color: transparent; transform: scale(1); }
+        }
+        .highlight-flash { animation: flashHighlight 1.5s ease-out; border-radius: 4px; }
+        
+        /* Pinned Anchor Spans */
+        .pinned-text-anchor { background-color: rgba(255, 255, 0, 0.2); border-bottom: 2px solid #ecc94b; }
     </style>
 </head>
 <body class="h-screen flex flex-row font-sans">
@@ -169,7 +185,7 @@
     </aside>
 
     <main class="flex-1 flex flex-col h-screen bg-gray-50 relative">
-        <div id="chatContainer" class="flex-1 overflow-y-auto p-8 space-y-6 pb-40 relative">
+        <div id="chatContainer" class="flex-1 overflow-y-auto p-8 space-y-6 pb-40 relative scroll-smooth">
             <div class="chat-bubble ai-bubble border border-gray-200">
                 <p>سلام. لطفاً کلیدهای API و محتوای آموزشی را وارد کنید و دکمه «شروع یادگیری» را بزنید.</p>
             </div>
@@ -194,14 +210,14 @@
         </div>
     </main>
 
-    <aside id="rightSidebar" class="w-[300px] bg-gray-800 text-gray-100 flex flex-col z-20 overflow-hidden collapsed shadow-xl">
+    <aside id="rightSidebar" class="w-[260px] bg-gray-800 text-gray-100 flex flex-col z-20 overflow-hidden collapsed shadow-xl">
         <div class="p-4 border-b border-gray-700 flex justify-between items-center bg-gray-900">
             <h2 class="text-sm font-bold text-gray-200">📌 آیتم‌های پین شده</h2>
             <button id="rightSidebarCloseBtn" class="text-gray-400 hover:text-white focus:outline-none">
                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
         </div>
-        <div id="pinnedItemsContainer" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <div id="pinnedItemsContainer" class="flex-1 overflow-y-auto p-3 space-y-2">
             <p id="emptyPinMsg" class="text-center text-xs text-gray-500 mt-10">هنوز آیتمی پین نشده است.</p>
         </div>
     </aside>
@@ -257,6 +273,11 @@
         rightSidebarCloseBtn.addEventListener('click', () => toggleRightSidebar(false));
         togglePinsBtn.addEventListener('click', () => toggleRightSidebar(true));
 
+        // Generate ID util
+        function generateId() {
+            return 'id-' + Math.random().toString(36).substr(2, 9);
+        }
+
         // Markdown & Math Setup
         function safeMarkdownParse(text) {
             const safeText = (text || "").toString();
@@ -280,13 +301,16 @@
                 }
             }
 
-            // Encode code for attribute safely
-            const encodedCode = encodeURIComponent(code);
+            const uniqueId = generateId();
+            // Encode code for passing to JS
+            const encodedPreview = encodeURIComponent(code.substring(0, 50) + (code.length > 50 ? '...' : ''));
 
             if (lang === 'math' || lang === 'latex') {
-                 return `<div class="katex-display relative group">
+                 // For math, we wrap in a div with ID
+                 return `<div id="${uniqueId}" class="katex-display relative group">
                             $$${code}$$
-                            <button class="code-pin-btn absolute top-0 left-0 opacity-0 group-hover:opacity-100 bg-gray-700 rounded p-1" onclick="window.pinItem('${encodedCode}', 'math')">📌</button>
+                            <button class="code-pin-btn absolute top-0 left-0 opacity-0 group-hover:opacity-100 bg-gray-700 rounded p-1" 
+                                onclick="window.pinItem('${uniqueId}', 'math', '${encodedPreview}')">📌</button>
                          </div>`;
             }
             
@@ -301,27 +325,26 @@
                 highlighted = String(code).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
             }
 
-            // Modified Header with Pin Button
-            return `<div class="macos-console">
+            return `<div id="${uniqueId}" class="macos-console">
                         <div class="macos-header">
                             <div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div>
                             <span style="font-size:10px; color:#888; margin-left:auto;">${lang}</span>
-                            <button class="code-pin-btn" onclick="window.pinItem('${encodedCode}', 'code')" title="Pin Code">📌</button>
+                            <button class="code-pin-btn" onclick="window.pinItem('${uniqueId}', 'code', '${encodedPreview}')" title="Pin Code">📌</button>
                         </div>
                         <div class="console-body"><pre><code class="hljs language-${lang}">${highlighted}</code></pre></div>
                     </div>`;
         };
         marked.use({ renderer });
 
-        // Global Pin Function
-        window.pinItem = function(contentEncoded, type) {
-            const content = decodeURIComponent(contentEncoded);
-            pinnedItems.push({ content, type, id: Date.now() });
+        // Global Pin Function (Stores Reference ID)
+        window.pinItem = function(elementId, type, previewEncoded) {
+            const preview = decodeURIComponent(previewEncoded);
+            pinnedItems.push({ elementId, type, preview, timestamp: Date.now() });
             renderPins();
             toggleRightSidebar(true);
         };
 
-        // Render Pinned Items
+        // Render Pinned Items (Minimized Representations)
         function renderPins() {
             pinnedItemsContainer.innerHTML = '';
             if (pinnedItems.length === 0) {
@@ -332,42 +355,63 @@
             pinnedItems.forEach(item => {
                 const div = document.createElement('div');
                 div.className = 'pinned-item';
+                div.onclick = (e) => {
+                    if(!e.target.classList.contains('delete-pin')) {
+                        scrollToItem(item.elementId);
+                    }
+                };
                 
                 const deleteBtn = document.createElement('div');
                 deleteBtn.className = 'delete-pin';
                 deleteBtn.innerHTML = '✕';
-                deleteBtn.onclick = () => removePin(item.id);
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    removePin(item.timestamp);
+                };
                 
-                const contentDiv = document.createElement('div');
-                contentDiv.className = 'pinned-content dir-ltr';
-                
-                if (item.type === 'code') {
-                    contentDiv.innerHTML = `<pre><code class="hljs">${hljs.highlightAuto(item.content).value}</code></pre>`;
-                } else if (item.type === 'math') {
-                     contentDiv.innerHTML = `$$${item.content}$$`;
-                     setTimeout(() => renderMathInElement(contentDiv, { delimiters: [{left: '$$', right: '$$', display: true}]}), 0);
-                } else {
-                    contentDiv.className = 'pinned-content dir-rtl text-right';
-                    contentDiv.textContent = item.content;
-                }
+                const icon = document.createElement('div');
+                icon.className = 'pinned-icon';
+                icon.textContent = item.type === 'code' ? '💻' : (item.type === 'math' ? '∑' : '📝');
+
+                const label = document.createElement('div');
+                label.className = 'pinned-label';
+                label.textContent = item.type.toUpperCase();
+
+                const previewDiv = document.createElement('div');
+                previewDiv.className = `pinned-preview ${item.type === 'text' ? 'rtl' : ''}`;
+                previewDiv.textContent = item.preview;
 
                 div.appendChild(deleteBtn);
-                div.appendChild(contentDiv);
+                div.appendChild(icon);
+                div.appendChild(label);
+                div.appendChild(previewDiv);
                 pinnedItemsContainer.appendChild(div);
             });
         }
 
-        function removePin(id) {
-            pinnedItems = pinnedItems.filter(i => i.id !== id);
+        function removePin(timestamp) {
+            pinnedItems = pinnedItems.filter(i => i.timestamp !== timestamp);
             renderPins();
         }
 
-        // Text Selection Pinning Logic
+        // Navigation Logic
+        function scrollToItem(elementId) {
+            const el = document.getElementById(elementId);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.classList.remove('highlight-flash');
+                void el.offsetWidth; // Trigger reflow
+                el.classList.add('highlight-flash');
+            } else {
+                alert("This section is no longer available (it may have been cleared).");
+            }
+        }
+
+        // Text Selection Pinning Logic (Wraps text in Span with ID)
         document.addEventListener('mouseup', (e) => {
             const selection = window.getSelection();
             const selectedText = selection.toString().trim();
             
-            // Only show if text is selected within chat container and not empty
             if (selectedText.length > 0 && chatContainer.contains(selection.anchorNode)) {
                 const range = selection.getRangeAt(0);
                 const rect = range.getBoundingClientRect();
@@ -376,11 +420,22 @@
                 floatingPinBtn.style.top = `${rect.top + window.scrollY - 10}px`;
                 floatingPinBtn.style.left = `${rect.left + (rect.width / 2)}px`;
                 
-                // Remove previous listener to avoid stack
                 floatingPinBtn.onclick = (btnE) => {
                     btnE.stopPropagation();
-                    window.pinItem(encodeURIComponent(selectedText), 'text');
-                    window.getSelection().removeAllRanges();
+                    const uniqueId = generateId();
+                    
+                    // Try to wrap content. This might fail if selection crosses block boundaries.
+                    try {
+                        const span = document.createElement('span');
+                        span.id = uniqueId;
+                        span.className = 'pinned-text-anchor';
+                        range.surroundContents(span);
+                        
+                        window.pinItem(uniqueId, 'text', encodeURIComponent(selectedText.substring(0, 30) + '...'));
+                        window.getSelection().removeAllRanges();
+                    } catch (err) {
+                        alert("Please select text within a single paragraph to pin it.");
+                    }
                     floatingPinBtn.style.display = 'none';
                 };
             } else {
@@ -388,34 +443,27 @@
             }
         });
         
-        // Hide floating btn on scroll
         chatContainer.addEventListener('scroll', () => { floatingPinBtn.style.display = 'none'; });
 
 
-        // File Operations (FIXED PERSISTENCE)
+        // File Operations (PERSISTENCE)
         fileInput.addEventListener('change', (e) => {
             const newFiles = Array.from(e.target.files);
             const MAX_FILES = 15;
 
             newFiles.forEach(file => {
-                // Check limit
                 if (uploadedFiles.length >= MAX_FILES) {
                     alert("Maximum 15 files allowed.");
                     return;
                 }
-                
-                // Check duplicates (by name and size)
                 const isDuplicate = uploadedFiles.some(existing => existing.name === file.name && existing.size === file.size);
                 if (!isDuplicate) {
                     uploadedFiles.push(file);
                 }
             });
 
-            // Refresh List
             fileListDisplay.innerHTML = uploadedFiles.map(f => `<div>📄 ${f.name}</div>`).join('');
             fileCountDisplay.textContent = `${uploadedFiles.length}/${MAX_FILES}`;
-            
-            // Reset input so same file can be selected again if needed (and filtered by logic)
             fileInput.value = ''; 
         });
 
@@ -470,7 +518,7 @@
                 genAI = new GoogleGenerativeAI(key);
                 model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
                 
-                // Check Tone Setting
+                // Tone Check
                 const isFriendly = friendlyCheckbox.checked;
                 const toneInstruction = isFriendly 
                     ? "TONE: Friendly, warm, and approachable. Use ABSTRACT EXAMPLES, INTUITIVE EXAMPLES, and EVERYDAY EXAMPLES to enhance comprehension. Avoid dry academic language where possible."
