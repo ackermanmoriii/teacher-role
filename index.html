@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Question Designer | طراح سوال هوشمند v3.5</title>
+    <title>AI Question Designer | طراح سوال هوشمند v3.6</title>
 
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
 
@@ -98,15 +98,17 @@
         #floatingPinBtn { position: absolute; z-index: 50; background: #3b82f6; color: white; padding: 5px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.2); display: none; transform: translate(-50%, -100%); transition: opacity 0.2s; pointer-events: auto; }
         #floatingPinBtn::after { content: ''; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); border-width: 5px; border-style: solid; border-color: #3b82f6 transparent transparent transparent; }
 
-        /* Highlight Flash Animation */
-        @keyframes flashHighlight {
-            0% { background-color: rgba(59, 130, 246, 0.5); transform: scale(1.02); }
-            100% { background-color: transparent; transform: scale(1); }
+        /* Telegram-like Highlight Flash Animation */
+        @keyframes telegramFlash {
+            0% { background-color: rgba(255, 230, 0, 0.4); transform: scale(1.02); box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+            50% { background-color: rgba(255, 230, 0, 0.4); }
+            100% { background-color: transparent; transform: scale(1); box-shadow: none; }
         }
-        .highlight-flash { animation: flashHighlight 1.5s ease-out; border-radius: 4px; }
+        .highlight-flash { animation: telegramFlash 2s ease-out; border-radius: 4px; transition: all 0.3s; }
         
         /* Pinned Anchor Spans */
-        .pinned-text-anchor { background-color: rgba(255, 255, 0, 0.2); border-bottom: 2px solid #ecc94b; }
+        .pinned-text-anchor { background-color: rgba(255, 255, 0, 0.2); border-bottom: 2px solid #ecc94b; cursor: pointer; }
+        .pinned-text-anchor:hover { background-color: rgba(255, 255, 0, 0.4); }
     </style>
 </head>
 <body class="h-screen flex flex-row font-sans">
@@ -356,6 +358,7 @@
                 const div = document.createElement('div');
                 div.className = 'pinned-item';
                 div.onclick = (e) => {
+                    // Prevent navigation if deleting
                     if(!e.target.classList.contains('delete-pin')) {
                         scrollToItem(item.elementId);
                     }
@@ -394,13 +397,20 @@
             renderPins();
         }
 
-        // Navigation Logic
+        // Navigation Logic (Telegram Style Return)
         function scrollToItem(elementId) {
             const el = document.getElementById(elementId);
             if (el) {
+                // 1. Force Scroll to center
                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                
+                // 2. Remove class if it exists to reset animation
                 el.classList.remove('highlight-flash');
-                void el.offsetWidth; // Trigger reflow
+                
+                // 3. Trigger reflow to restart animation
+                void el.offsetWidth; 
+                
+                // 4. Add animation class
                 el.classList.add('highlight-flash');
             } else {
                 alert("This section is no longer available (it may have been cleared).");
